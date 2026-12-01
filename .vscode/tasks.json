@@ -1,0 +1,21 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "serve",
+            "type": "process",
+            "command": "powershell.exe",
+            "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}/.vscode/serve.ps1", "-Port", "8080"],
+            "isBackground": true,
+            "problemMatcher": {
+                "owner": "serve",
+                "pattern": { "regexp": "^__never__$" },
+                "background": {
+                    "activeBegins": true,
+                    "beginsPattern": "^.",
+                    "endsPattern": "^Serving"
+                }
+            }
+        }
+    ]
+}

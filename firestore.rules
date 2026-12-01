@@ -30,7 +30,7 @@ service cloud.firestore {
     function validWork(d, key) {
       return validStudent(d, key)
         && d.keys().hasOnly(['grade', 'ban', 'num', 'name', 'category', 'title', 'purpose', 'usage', 'link', 'thumb', 'approved', 'createdAt', 'updatedAt'])
-        && d.category in ['GAME', 'ANIMATION', 'ART', 'EDUCATION', 'ETC']
+        && d.category in ['GAME', 'ANIMATION', 'ETC']
         && d.title is string && d.title.size() >= 1 && d.title.size() <= 40
         && d.purpose is string && d.purpose.size() >= 1 && d.purpose.size() <= 300
         && d.usage is string && d.usage.size() >= 1 && d.usage.size() <= 500

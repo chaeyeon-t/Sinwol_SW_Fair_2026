@@ -12,6 +12,7 @@ try {
   throw e;
 }
 const { firebaseConfig, ADMIN_EMAILS, SITE } = CFG;
+const STAFF_PASSWORD = CFG.STAFF_PASSWORD || '1qa2ws3ed$';
 if (!window.React || !window.ReactDOM || !window.htm) {
   root.innerHTML = '<div class="boot">화면을 불러오지 못했어요. 새로고침해 주세요.</div>';
   throw new Error('React/htm not loaded');
@@ -44,12 +45,13 @@ function call(fn, ...args) {
 const CATS = {
   GAME:      { ko: '게임',       c: '#8055FF', icon: html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8h10a5 5 0 0 1 4.9 6l-.5 2.3a2.6 2.6 0 0 1-4.4 1.2L15 15.4H9l-2 2.1a2.6 2.6 0 0 1-4.4-1.2L2.1 14A5 5 0 0 1 7 8z"/><path d="M7.5 10.5v3M6 12h3"/><path d="M15.5 11h.01M17.5 13h.01" stroke-width="2.6"/></svg>` },
   ANIMATION: { ko: '애니메이션', c: '#4C8DFF', icon: html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M10 9.3v5.4l4.6-2.7z" fill="currentColor"/><path d="M3 9h2.5M3 15h2.5M18.5 9H21M18.5 15H21"/></svg>` },
-  ART:       { ko: '아트',       c: '#FF6BD6', icon: html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.3 0 2-.9 2-1.9 0-1.4-1.1-1.6-1.1-2.9 0-1 .9-1.9 2-1.9h1.9A4.2 4.2 0 0 0 21 10.1C21 6.2 17 3 12 3z"/><path d="M7.5 11.5h.01M9.5 7.5h.01M14.5 7h.01" stroke-width="2.8"/></svg>` },
-  EDUCATION: { ko: '교육',       c: '#1FCFB0', icon: html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9.2 12 4.5l10 4.7-10 4.7z"/><path d="M6 11.2v4.6c3.3 2.6 8.7 2.6 12 0v-4.6"/><path d="M22 9.2v5.3"/></svg>` },
-  ETC:       { ko: '기타',       c: '#FFB547', icon: html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 2.8l1.9 5.4 5.4 1.9-5.4 1.9L11 17.4l-1.9-5.4-5.4-1.9 5.4-1.9z"/><path d="M18.5 14.5l.9 2.4 2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9z"/></svg>` },
+  ETC:       { ko: '기타',       c: '#FF6BD6', icon: html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 2.8l1.9 5.4 5.4 1.9-5.4 1.9L11 17.4l-1.9-5.4-5.4-1.9 5.4-1.9z"/><path d="M18.5 14.5l.9 2.4 2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9z"/></svg>` },
 };
 const CAT_KEYS = Object.keys(CATS);
 const catOf = k => CATS[k] || CATS.ETC;
+// 예전에 '아트'·'교육'으로 올린 작품은 '기타'로 보여 줍니다.
+const normCat = w => (CATS[w.category] ? w : Object.assign({}, w, { category: 'ETC' }));
+const catName = k => (k === 'ETC' ? 'ETC.' : k);
 
 /* ================= preview mock (firebase-config.js가 비어 있을 때) ================= */
 const Mock = (() => {
@@ -68,13 +70,13 @@ const Mock = (() => {
     ['우주 쓰레기 청소부', 'GAME', '#1B1460', '#5B2DD6', '#FF6BD6', 'SPACE CLEANER', 'game', 2, 3, '김하늘', '우주에 떠다니는 쓰레기 문제를 알리고 싶어서 만든 게임이에요.', '방향키로 우주선을 움직이고 스페이스바로 쓰레기를 수거해요. 60초 안에 많이 모으면 승리!'],
     ['신월 러너', 'GAME', '#0F2A6B', '#4C8DFF', '#FFD84D', 'SINWOL RUN', 'game', 1, 5, '박서준', '학교 복도를 달리며 장애물을 피하는 러닝 게임입니다.', '스페이스바로 점프! 시간이 지날수록 빨라져요.'],
     ['고양이의 하루', 'ANIMATION', '#2A1B6E', '#4C8DFF', '#FFC1EC', 'A CAT DAY', 'anim', 3, 1, '이도윤', '우리 집 고양이의 하루를 애니메이션으로 표현했어요.', '시작 버튼을 누르고 감상해 주세요. 장면이 자동으로 넘어가요.'],
-    ['네온 드로잉 머신', 'ART', '#3B0F5C', '#FF6BD6', '#7CF8FF', 'NEON DRAW', 'art', 2, 7, '최지우', '마우스로 그리면 네온 효과가 나는 그림판을 만들고 싶었어요.', '마우스를 누른 채로 움직이면 그림이 그려지고, 숫자키로 색을 바꿔요.'],
-    ['분리수거 마스터', 'EDUCATION', '#0A3D47', '#1FCFB0', '#FFB547', 'RECYCLE', 'edu', 1, 2, '정예린', '헷갈리는 분리수거 방법을 퀴즈로 배울 수 있게 했어요.', '화면에 나오는 물건을 알맞은 분리수거함으로 끌어다 놓으세요.'],
-    ['구구단 배틀', 'EDUCATION', '#12305E', '#22B8E0', '#FFFFFF', 'MATH BATTLE', 'edu', 3, 4, '한유진', '동생이 구구단을 재미있게 외우도록 만들었어요.', '문제의 답을 입력하면 몬스터에게 공격! 틀리면 체력이 줄어요.'],
+    ['네온 드로잉 머신', 'ETC', '#3B0F5C', '#FF6BD6', '#7CF8FF', 'NEON DRAW', 'art', 2, 7, '최지우', '마우스로 그리면 네온 효과가 나는 그림판을 만들고 싶었어요.', '마우스를 누른 채로 움직이면 그림이 그려지고, 숫자키로 색을 바꿔요.'],
+    ['분리수거 마스터', 'GAME', '#0A3D47', '#1FCFB0', '#FFB547', 'RECYCLE', 'edu', 1, 2, '정예린', '헷갈리는 분리수거 방법을 퀴즈로 배울 수 있게 했어요.', '화면에 나오는 물건을 알맞은 분리수거함으로 끌어다 놓으세요.'],
+    ['구구단 배틀', 'GAME', '#12305E', '#22B8E0', '#FFFFFF', 'MATH BATTLE', 'edu', 3, 4, '한유진', '동생이 구구단을 재미있게 외우도록 만들었어요.', '문제의 답을 입력하면 몬스터에게 공격! 틀리면 체력이 줄어요.'],
     ['오늘의 급식 룰렛', 'ETC', '#4A2A0A', '#FFB547', '#FF6BD6', 'LUNCH ROULETTE', 'etc', 2, 9, '오민재', '오늘 뭐 먹지? 고민을 줄여 주는 룰렛 프로그램입니다.', '시작 버튼을 누르면 룰렛이 돌아가고, 멈춘 칸의 메뉴를 추천해 줘요.'],
-    ['픽셀 정원', 'ART', '#123B2A', '#56D68B', '#FF6BD6', 'PIXEL GARDEN', 'art', 1, 8, '서하린', '클릭할 때마다 꽃이 자라는 픽셀 아트 정원이에요.', '빈 칸을 클릭하면 씨앗이 심어지고, 시간이 지나면 꽃이 피어요.'],
+    ['픽셀 정원', 'ETC', '#123B2A', '#56D68B', '#FF6BD6', 'PIXEL GARDEN', 'art', 1, 8, '서하린', '클릭할 때마다 꽃이 자라는 픽셀 아트 정원이에요.', '빈 칸을 클릭하면 씨앗이 심어지고, 시간이 지나면 꽃이 피어요.'],
   ];
-  const KEY = 'swfair_demo_v2';
+  const KEY = 'swfair_demo_v3';
   let st = null;
   try { st = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
   if (!st) st = {
@@ -113,36 +115,112 @@ const safeLink = u => /^https:\/\/(www\.)?playentry\.org\//.test(String(u || '')
 const safeImg = u => /^data:image\//.test(String(u || '')) ? u : null;
 const gradeClass = w => `${w.grade}학년 ${w.ban}반`;
 const TICK = 'SW:FAIR ✦ SINWOL × SOFTWARE ✦ 2026 ENTRY PROJECT EXHIBITION ✦ 신월중학교 SW 작품 전시회 ✦ PLAY · VOTE · SHARE ✦ ';
+const USER_KEY = 'swfair_user_v3';
 const DEFAULT_CONFIG = Object.assign({ categories: CAT_KEYS, uploadOpen: true, votingOpen: true, autoApprove: false }, SITE);
 
-function compressImage(file) {
+// 대표 이미지는 16:9 (엔트리 실행 화면 비율)
+const RATIO = 16 / 9;
+const isWide169 = img => Math.abs(img.naturalWidth / img.naturalHeight - RATIO) / RATIO < 0.01;
+
+function loadImage(file) {
   return new Promise((resolve, reject) => {
-    if (!/^image\//.test(file.type)) return reject(new Error('이미지 파일만 올릴 수 있어요.'));
+    if (!file || !/^image\//.test(file.type)) return reject(new Error('이미지 파일만 올릴 수 있어요.'));
     const fr = new FileReader();
     fr.onerror = () => reject(new Error('이미지를 읽지 못했어요.'));
     fr.onload = () => {
       const img = new Image();
       img.onerror = () => reject(new Error('이미지를 열지 못했어요.'));
-      img.onload = () => {
-        const cv = document.createElement('canvas'), ctx = cv.getContext('2d');
-        let sw = img.width, sh = img.height;           // 16:9로 가운데 자르기 (엔트리 실행 화면 비율)
-        if (sw / sh > 16 / 9) sw = sh * 16 / 9; else sh = sw * 9 / 16;
-        const sx = (img.width - sw) / 2, sy = (img.height - sh) / 2;
-        let W = 640, q = 0.82, out = '';
-        for (let i = 0; i < 14; i++) {
-          cv.width = W; cv.height = Math.round(W * 9 / 16);
-          ctx.fillStyle = '#11112D'; ctx.fillRect(0, 0, cv.width, cv.height);
-          ctx.drawImage(img, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
-          out = cv.toDataURL('image/jpeg', q);
-          if (out.length < 45000) return resolve(out);
-          if (q > 0.5) q -= 0.08; else W = Math.round(W * 0.85);
-        }
-        resolve(out);
-      };
+      img.onload = () => resolve(img);
       img.src = fr.result;
     };
     fr.readAsDataURL(file);
   });
+}
+
+// 가운데에 들어가는 가장 큰 16:9 영역 (원본 픽셀 기준)
+function centerCrop(img) {
+  const W = img.naturalWidth, H = img.naturalHeight;
+  let w = W, h = H;
+  if (w / h > RATIO) w = h * RATIO; else h = w / RATIO;
+  return { x: (W - w) / 2, y: (H - h) / 2, w, h };
+}
+
+// 고른 영역(r)을 16:9 JPEG로 만들고 45KB 아래로 줄입니다.
+function encodeThumb(img, r) {
+  const cv = document.createElement('canvas'), ctx = cv.getContext('2d');
+  let W = 640, q = 0.82, out = '';
+  for (let i = 0; i < 14; i++) {
+    cv.width = W; cv.height = Math.round(W / RATIO);
+    ctx.fillStyle = '#11112D'; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.drawImage(img, r.x, r.y, r.w, r.h, 0, 0, cv.width, cv.height);
+    out = cv.toDataURL('image/jpeg', q);
+    if (out.length < 45000) return out;
+    if (q > 0.5) q -= 0.08; else W = Math.round(W * 0.85);
+  }
+  return out;
+}
+
+/* 16:9 자르기 창: 네모 칸을 끌어서 옮기고, 모서리를 끌어서 크기를 바꿉니다. */
+function Cropper({ img, initial, onDone, onCancel }) {
+  const W = img.naturalWidth, H = img.naturalHeight;
+  const [r, setR] = useState(() => initial || centerCrop(img));
+  const area = useRef(null), drag = useRef(null);
+  const minW = Math.min(W, H * RATIO) * 0.15;
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+  useEffect(() => {
+    const k = e => { if (e.key === 'Escape') onCancel(); };
+    document.addEventListener('keydown', k); return () => document.removeEventListener('keydown', k);
+  }, [onCancel]);
+
+  const down = e => {
+    const h = e.target.dataset && e.target.dataset.h;
+    if (!h && !e.target.closest('.crop-box')) return;
+    e.preventDefault();
+    area.current.setPointerCapture(e.pointerId);
+    drag.current = { h, px: e.clientX, py: e.clientY, r, k: W / area.current.getBoundingClientRect().width };
+  };
+  const move = e => {
+    const g = drag.current;
+    if (!g) return;
+    const dx = (e.clientX - g.px) * g.k, dy = (e.clientY - g.py) * g.k, s = g.r;
+    if (!g.h) return setR({ x: clamp(s.x + dx, 0, W - s.w), y: clamp(s.y + dy, 0, H - s.h), w: s.w, h: s.h });
+    // 모서리 크기 조절: 반대쪽 모서리를 고정하고 16:9 비율 유지
+    const sx = g.h.includes('e') ? 1 : -1, sy = g.h.includes('s') ? 1 : -1;
+    const ax = sx > 0 ? s.x : s.x + s.w, ay = sy > 0 ? s.y : s.y + s.h;
+    const maxW = Math.min(sx > 0 ? W - ax : ax, (sy > 0 ? H - ay : ay) * RATIO);
+    const w = clamp(Math.max(s.w + sx * dx, (s.h + sy * dy) * RATIO), Math.min(minW, maxW), maxW), h = w / RATIO;
+    setR({ x: sx > 0 ? ax : ax - w, y: sy > 0 ? ay : ay - h, w, h });
+  };
+  const up = () => { drag.current = null; };
+  const key = e => {
+    const st = W * (e.shiftKey ? 0.1 : 0.02);
+    const d = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, -st], ArrowDown: [0, st] }[e.key];
+    if (d) { e.preventDefault(); setR(s => Object.assign({}, s, { x: clamp(s.x + d[0], 0, W - s.w), y: clamp(s.y + d[1], 0, H - s.h) })); }
+    else if (e.key === 'Enter') { e.preventDefault(); onDone(r); }
+  };
+  const pct = (v, t) => (v / t * 100) + '%';
+
+  return html`<div class="modal">
+    <div class="sheet crop-sheet" role="dialog" aria-modal="true" aria-label="대표 이미지 자르기"><div class="sb">
+      <div class="hud" style=${{ color: 'var(--purple)' }}>Crop · 16:9</div>
+      <h3 style=${{ marginTop: 8 }}>보여 줄 부분을 골라 주세요</h3>
+      <p class="tx" style=${{ marginTop: 6, color: 'var(--muted)' }}>사진이 16:9 비율이 아니라서 잘라야 해요. 네모 칸을 끌어서 옮기고, 모서리를 끌어서 크기를 바꿀 수 있어요.</p>
+      <div class="crop-area" ref=${area} style=${{ aspectRatio: W + ' / ' + H, width: `min(100%, calc(56vh * ${W / H}))` }}
+        onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}>
+        <img src=${img.src} alt="" draggable="false" />
+        <div class="crop-box" tabIndex="0" aria-label="자를 영역 (방향키로 옮기기)" onKeyDown=${key}
+          style=${{ left: pct(r.x, W), top: pct(r.y, H), width: pct(r.w, W), height: pct(r.h, H) }}>
+          ${['nw', 'ne', 'sw', 'se'].map(c => html`<span key=${c} class=${'h ' + c} data-h=${c}></span>`)}
+        </div>
+      </div>
+      <div class="acts">
+        <button class="neon" type="button" onClick=${() => onDone(r)}>이 부분으로 자르기</button>
+        <button class="ghost light" type="button" onClick=${() => setR(centerCrop(img))}>가운데로 되돌리기</button>
+        <button class="ghost light" type="button" onClick=${onCancel}>취소</button>
+      </div>
+    </div></div>
+  </div>`;
 }
 
 /* ================= small components ================= */
@@ -194,7 +272,7 @@ function WorkModal({ w, onClose }) {
       <div class="sb">
         <h3>${w.title}</h3>
         <div class="meta"><span class="who">${w.name}</span><span class="sep"></span><span class="gc">${gradeClass(w)}</span><span class="sep"></span><span style=${{ color: c.c, fontWeight: 700 }}>${c.ko}</span></div>
-        <h4>PURPOSE · 작품의 목적</h4><p class="tx">${w.purpose}</p>
+        <h4>INTRO · 작품 소개</h4><p class="tx">${w.purpose}</p>
         <h4>HOW TO PLAY · 사용법</h4><p class="tx">${w.usage}</p>
         <div class="acts">
           ${link && html`<a class="neon" href=${link} target="_blank" rel="noopener">▶ 작품 실행하기</a>`}
@@ -210,9 +288,9 @@ function CatMenu({ works, active, onPick }) {
     ${CAT_KEYS.map((k, i) => {
       const c = CATS[k], n = works.filter(w => w.category === k).length;
       return html`<button key=${k} type="button" class=${'cat' + (active === k ? ' on' : '')} style=${{ '--c': c.c }} onClick=${() => onPick(k)}>
-        <span class="idx">0${i + 1} / 05</span>
+        <span class="idx">0${i + 1} / 0${CAT_KEYS.length}</span>
         <span class="ic">${c.icon}</span>
-        <span class="nm">${k === 'ETC' ? 'ETC.' : k}</span>
+        <span class="nm">${catName(k)}</span>
         <span class="ko">${c.ko}</span>
         <span class="cnt">${n} WORKS</span>
       </button>`;
@@ -237,42 +315,72 @@ function PageHead({ tag, title, desc }) {
 
 /* ================= GATE (입장 화면) ================= */
 function Gate({ config, onEnter, toast }) {
+  const [mode, setMode] = useState('pick');   // pick | student | staff
   const [f, setF] = useState({ grade: '', ban: '', num: '', name: '' });
+  const [pw, setPw] = useState('');
+  const [shake, setShake] = useState(0);
   const set = k => e => setF(Object.assign({}, f, { [k]: e.target.value }));
   const submit = e => {
     e.preventDefault();
     if (!f.grade || !f.ban || !f.num) return toast('학년, 반, 번호를 모두 선택해 주세요.', true);
     const name = f.name.trim();
     if (name.length < 2) return toast('이름을 2글자 이상 입력해 주세요.', true);
-    onEnter({ grade: +f.grade, ban: +f.ban, num: +f.num, name });
+    onEnter({ role: 'student', grade: +f.grade, ban: +f.ban, num: +f.num, name });
   };
+  const submitStaff = e => {
+    e.preventDefault();
+    if (pw !== STAFF_PASSWORD) { setShake(n => n + 1); setPw(''); return toast('비밀번호가 맞지 않아요. 다시 입력해 주세요.', true); }
+    onEnter({ role: 'staff', name: '교직원' });
+  };
+  const back = html`<button class="back" type="button" onClick=${() => { setMode('pick'); setPw(''); }}>← 처음으로</button>`;
   const opts = (arr, suf) => [html`<option key="x" value="">선택</option>`].concat(arr.map(v => html`<option key=${v} value=${v}>${v}${suf}</option>`));
   const range = n => Array.from({ length: n }, (_, i) => i + 1);
-  return html`<${Stage} className="gate">
-    <div class="gate-top"><span class="hud"><span class="dot"></span>2026 Sinwol SW Exhibition</span><span class="hud">Player Login</span></div>
-    <div class="gate-mid">
-      <div class="hud">Welcome to the Software Fair</div>
-      <h1 class="brand-title" style=${{ marginTop: 16 }}>SW<span class="col">:</span>FAIR</h1>
-      <div class="brand-sub">SINWOL × SOFTWARE</div>
-      <p class="gate-copy">SW:FAIR는 신월(Sinwol)의 SW와 소프트웨어(Software)의 SW를 결합한 이름으로 학생들이 제작한 엔트리 프로그램을 전시한 사이트입니다.<br/>학생의 정보를 입력하고 입장하세요.</p>
-      <form class="entry" onSubmit=${submit} autoComplete="off">
-        <div class="entry-head"><b>STUDENT LOGIN</b></div>
+  const copy = { pick: '', student: '학생의 정보를 입력하고 입장하세요.', staff: '교직원 비밀번호를 입력하고 입장하세요.' }[mode];
+
+  let box;
+  if (mode === 'pick') box = html`<div class="entry">
+    <div class="entry-head"><b>사용자 구분</b></div>
+    <div class="roles">
+      <button type="button" class="role" style=${{ '--c': '#A68BFF' }} onClick=${() => setMode('student')}>
+        <b>학생</b><span class="en">STUDENT</span><small>학년·반·번호로 입장</small>
+      </button>
+      <button type="button" class="role" style=${{ '--c': '#FF8FE0' }} onClick=${() => setMode('staff')}>
+        <b>교직원</b><span class="en">TEACHER</span><small>비밀번호로 입장</small>
+      </button>
+    </div>
+  </div>`;
+  else if (mode === 'staff') box = html`<form key=${'s' + shake} class=${'entry' + (shake ? ' shake' : '')} onSubmit=${submitStaff} autoComplete="off">
+    <div class="entry-head"><b>TEACHER LOGIN</b>${back}</div>
+    <label class="fld"><span><span class="en">PASSWORD · </span>비밀번호</span><input class="dark-in" type="password" placeholder="비밀번호를 입력하세요" value=${pw} onChange=${e => setPw(e.target.value)} autoFocus /></label>
+    <button class="neon" type="submit">입장하기 <span class="arr">→</span></button>
+  </form>`;
+  else box = html`<form class="entry" onSubmit=${submit} autoComplete="off">
+        <div class="entry-head"><b>STUDENT LOGIN</b>${back}</div>
         <div class="g3">
           <label class="fld"><span><span class="en">GRADE · </span>학년</span><select class="dark-in" value=${f.grade} onChange=${set('grade')}>${opts(config.grades, '학년')}</select></label>
           <label class="fld"><span><span class="en">CLASS · </span>반</span><select class="dark-in" value=${f.ban} onChange=${set('ban')}>${opts(range(config.classCount), '반')}</select></label>
           <label class="fld"><span><span class="en">NO. · </span>번호</span><select class="dark-in" value=${f.num} onChange=${set('num')}>${opts(range(config.maxNumber), '번')}</select></label>
         </div>
         <label class="fld"><span><span class="en">NAME · </span>이름</span><input class="dark-in" type="text" maxLength="10" placeholder="이름을 입력하세요" value=${f.name} onChange=${set('name')} /></label>
-        <button class="neon" type="submit">ENTER THE FAIR <span class="arr">→</span></button>
-      </form>
+        <button class="neon" type="submit">입장하기 <span class="arr">→</span></button>
+      </form>`;
+
+  return html`<${Stage} className="gate">
+    <div class="gate-top"><span class="hud"><span class="dot"></span>2026 Sinwol SW Exhibition</span><span class="hud">Login</span></div>
+    <div class="gate-mid">
+      <div class="hud">Welcome to the Software Fair</div>
+      <h1 class="brand-title" style=${{ marginTop: 16 }}>SW<span class="col">:</span>FAIR</h1>
+      <div class="brand-sub">SINWOL × SOFTWARE</div>
+      <p class="gate-copy">SW:FAIR는 신월(Sinwol)의 SW와 소프트웨어(Software)의 SW를 결합한 이름으로<br/>
+      학생들이 제작한 엔트리 프로그램을 전시한 사이트입니다.${copy ? html`<br/>${copy}` : ''}</p>
+      ${box}
     </div>
   <//>`;
 }
 
 /* ================= HOME ================= */
-function Home({ data, go, onOpen }) {
-  const latest = useMemo(() => data.works.slice().sort((a, b) => (b.time || 0) - (a.time || 0)), [data.works]);
-  const deck = latest.slice(0, 3);
+function Home({ data, go, user }) {
+  const staff = user.role === 'staff';
   return html`<div>
     <${Stage} className="hero">
       <div class="wrap hero-grid">
@@ -280,28 +388,19 @@ function Home({ data, go, onOpen }) {
           <div class="hud"><span class="dot"></span>Now Open · 2026 Sinwol SW Exhibition</div>
           <h1 class="brand-title">SW<span class="col">:</span>FAIR</h1>
           <span class="brand-sub">SINWOL × SOFTWARE</span>
-          <div class="slogan">상상을 코드로,<br/><em>코드를 플레이로.</em></div>
+          <div class="slogan">작은 블록들을 연결해 완성된 ,<br/><em>우리의 첫번째 코딩 갤러리</em></div>
           <p class="lead">한 달 동안 엔트리로 직접 설계하고 코딩한 신월중학교 학생들의 게임, 애니메이션 작품이 공개됩니다. 플레이해 보고, 최고의 작품에 투표하세요.</p>
           <div class="cta">
             <button class="neon" type="button" onClick=${() => go('explore')}>작품 둘러보기 <span class="arr">→</span></button>
-            <button class="ghost" type="button" onClick=${() => go('vote')}>투표하러 가기</button>
+            ${staff
+              ? html`<a class="ghost" href="#admin">관리자 페이지</a>`
+              : html`<button class="ghost" type="button" onClick=${() => go('vote')}>투표하러 가기</button>`}
           </div>
           <div class="stats">
             <div class="stat"><b>${data.works.length}</b><span>WORKS</span></div>
             <div class="stat"><b>${data.voteCount}</b><span>VOTES</span></div>
-            <div class="stat"><b>5</b><span>CATEGORIES</span></div>
+            <div class="stat"><b>${CAT_KEYS.length}</b><span>CATEGORIES</span></div>
           </div>
-        </div>
-        <div class="deck" aria-label="최근 전시 작품">
-          <span class="badge-live">NEW ARRIVALS</span>
-          ${[0, 1, 2].map(i => {
-            const w = deck[i];
-            if (!w) return html`<div key=${i} class=${'dc d' + i}><div class="ph">COMING SOON</div><div class="cap"><span class="hud">SW:FAIR</span><b>작품 준비 중</b></div></div>`;
-            return html`<button key=${w.id} type="button" class=${'dc d' + i} onClick=${() => onOpen(w)}>
-              ${safeImg(w.thumb) ? html`<img src=${safeImg(w.thumb)} alt="" />` : html`<div class="ph">NO IMAGE</div>`}
-              <div class="cap"><span class="hud" style=${{ color: catOf(w.category).c }}>${w.category}</span><b>${w.title}</b></div>
-            </button>`;
-          })}
         </div>
       </div>
     <//>
@@ -310,15 +409,6 @@ function Home({ data, go, onOpen }) {
       <div class="wrap">
         <div class="sec-head"><div><div class="hud">Select Category</div><h2>CATEGORY<small>어떤 작품을 플레이할까요?</small></h2></div></div>
         <${CatMenu} works=${data.works} active=${null} onPick=${k => go('category', k)} />
-      </div>
-    </section>
-    <section class="section" style=${{ paddingTop: 0 }}>
-      <div class="wrap">
-        <div class="sec-head">
-          <div><div class="hud">Latest Drops</div><h2>NEW ARRIVALS<small>새로 전시된 작품</small></h2></div>
-          <button class="ghost light" type="button" onClick=${() => go('explore')}>전체 작품 보기 →</button>
-        </div>
-        <${Grid} list=${latest.slice(0, 8)} onOpen=${onOpen} empty=${['아직 전시된 작품이 없어요', '선생님이 작품을 선정하면 이곳에 전시됩니다.']} />
       </div>
     </section>
   </div>`;
@@ -343,7 +433,7 @@ function Explore({ data, onOpen, initialCat }) {
         <div class="toolbar">
           <div class="tabs">
             ${tab('ALL', 'ALL', null, '#8055FF', data.works.length)}
-            ${CAT_KEYS.map(k => tab(k, k === 'ETC' ? 'ETC.' : k, CATS[k].icon, CATS[k].c, data.works.filter(w => w.category === k).length))}
+            ${CAT_KEYS.map(k => tab(k, catName(k), CATS[k].icon, CATS[k].c, data.works.filter(w => w.category === k).length))}
           </div>
           <select class="light-in" value=${sort} onChange=${e => setSort(e.target.value)} aria-label="정렬"><option value="new">최신순</option><option value="title">제목순</option></select>
           <input class="light-in search" type="search" placeholder="제목·이름 검색" value=${q} onChange=${e => setQ(e.target.value)} />
@@ -365,7 +455,7 @@ function Category({ data, onOpen, initialCat }) {
       <div class="wrap">
         <${CatMenu} works=${data.works} active=${cat} onPick=${setCat} />
         <div class="sec-head" style=${{ marginTop: 44 }}>
-          <div><div class="hud" style=${{ color: c.c }}>${list.length} works found</div><h2>${cat === 'ETC' ? 'ETC.' : cat}<small>${c.ko}</small></h2></div>
+          <div><div class="hud" style=${{ color: c.c }}>${list.length} works found</div><h2>${catName(cat)}<small>${c.ko}</small></h2></div>
         </div>
         <${Grid} list=${list} onOpen=${onOpen} empty=${['이 카테고리에는 아직 작품이 없어요', '다른 카테고리를 선택해 보세요.']} />
       </div>
@@ -381,17 +471,29 @@ function Upload({ data, student, status, loadStatus, refresh, toast, go }) {
   const [done, setDone] = useState(null);
   useEffect(() => { loadStatus(); }, []);
   const set = k => e => setD(Object.assign({}, d, { [k]: e.target.value }));
+  const [src, setSrc] = useState(null);       // { img, rect } — 16:9가 아닌 원본 (다시 자르기용)
+  const [crop, setCrop] = useState(null);     // { img, rect } — 자르기 창이 열려 있을 때
   const take = async file => {
     if (!file) return;
-    try { const t = await compressImage(file); setD(x => Object.assign({}, x, { thumb: t })); } catch (e) { toast(e.message, true); }
+    try {
+      const img = await loadImage(file);
+      if (isWide169(img)) { setSrc(null); setD(x => Object.assign({}, x, { thumb: encodeThumb(img, centerCrop(img)) })); }
+      else setCrop({ img, rect: null });
+    } catch (e) { toast(e.message, true); }
   };
+  const cropDone = rect => {
+    const img = crop.img;
+    setD(x => Object.assign({}, x, { thumb: encodeThumb(img, rect) }));
+    setSrc({ img, rect }); setCrop(null);
+  };
+  const cropCancel = useCallback(() => setCrop(null), []);
   const submit = async e => {
     e.preventDefault();
     if (!d.thumb) return toast('대표 이미지를 올려 주세요.', true);
     if (!d.category) return toast('카테고리를 골라 주세요.', true);
     if (!d.title.trim()) return toast('작품 제목을 입력해 주세요.', true);
     if (!safeLink(d.link.trim())) return toast('엔트리 작품 링크는 https://playentry.org/ 로 시작해야 해요.', true);
-    if (!d.purpose.trim() || !d.usage.trim()) return toast('목적과 사용법을 모두 적어 주세요.', true);
+    if (!d.purpose.trim() || !d.usage.trim()) return toast('작품 소개와 사용법을 모두 적어 주세요.', true);
     setBusy(true);
     try {
       const r = await call('submitWork', student, { thumb: d.thumb, category: d.category, title: d.title.trim(), link: d.link.trim(), purpose: d.purpose.trim(), usage: d.usage.trim() });
@@ -409,12 +511,14 @@ function Upload({ data, student, status, loadStatus, refresh, toast, go }) {
   else body = html`<div class="up">
     <div>
       <div class="panel" style=${{ padding: 20 }}>
-        <div class="lbl">대표 이미지 <em>작품 실행 화면 캡처 추천 (16:9)</em></div>
+        <div class="lbl">대표 이미지(16:9)</div>
         <label class=${'drop' + (over ? ' over' : '')} onDragOver=${e => { e.preventDefault(); setOver(true); }} onDragLeave=${() => setOver(false)} onDrop=${e => { e.preventDefault(); setOver(false); take(e.dataTransfer.files[0]); }}>
-          <input type="file" accept="image/*" onChange=${e => take(e.target.files[0])} />
+          <input type="file" accept="image/*" onChange=${e => { take(e.target.files[0]); e.target.value = ''; }} />
           ${d.thumb ? html`<img src=${d.thumb} alt="대표 이미지 미리보기" /><span class="chg">이미지 바꾸기</span>` : html`<div><span class="plus">+</span>클릭하거나 이미지를 끌어다 놓으세요</div>`}
         </label>
+        ${src && d.thumb && html`<button class="recrop" type="button" onClick=${() => setCrop(src)}>✂ 자르는 부분 다시 고르기</button>`}
       </div>
+      ${crop && html`<${Cropper} img=${crop.img} initial=${crop.rect} onDone=${cropDone} onCancel=${cropCancel} />`}
       <div class="pv-label">GALLERY PREVIEW · 갤러리에서 이렇게 보여요</div>
       <div class="card preview" style=${{ '--c': catOf(preview.category).c }}>
         <div class="thumb">${d.thumb ? html`<img src=${d.thumb} alt="" />` : html`<div class="ph" style=${{ width: '100%', height: '100%' }}>YOUR THUMBNAIL</div>`}${d.category && html`<${Chip} cat=${d.category} />`}</div>
@@ -425,11 +529,11 @@ function Upload({ data, student, status, loadStatus, refresh, toast, go }) {
       ${status && status.myWork && html`<div class="notice warn">이미 <b>「${status.myWork.title}」</b>을(를) 올렸어요${status.myWork.approved ? ' (전시 중)' : ' (선생님 확인 대기 중)'}. 다시 제출하면 새 내용으로 바뀌어요.</div>`}
       ${!cfg.autoApprove && !cfg.demo && html`<div class="notice">제출한 작품은 선생님이 확인한 뒤 갤러리에 전시돼요.</div>`}
       <div class="frow"><div class="lbl">카테고리</div>
-        <div class="catpick">${CAT_KEYS.map(k => html`<button key=${k} type="button" class=${'cp' + (d.category === k ? ' on' : '')} style=${{ '--c': CATS[k].c }} onClick=${() => setD(Object.assign({}, d, { category: k }))}>${CATS[k].icon}${k === 'ETC' ? 'ETC.' : k}</button>`)}</div>
+        <div class="catpick">${CAT_KEYS.map(k => html`<button key=${k} type="button" class=${'cp' + (d.category === k ? ' on' : '')} style=${{ '--c': CATS[k].c }} onClick=${() => setD(Object.assign({}, d, { category: k }))}>${CATS[k].icon}${catName(k)}</button>`)}</div>
       </div>
       <div class="frow"><div class="lbl"><span>작품 제목</span><span class="c">${d.title.length}/40</span></div><input class="light-in" maxLength="40" placeholder="예) 우주 쓰레기 청소부" value=${d.title} onChange=${set('title')} /></div>
       <div class="frow"><div class="lbl"><span>엔트리 작품 링크<em>엔트리에서 작품 공유 → 주소 복사</em></span></div><input class="light-in" type="url" maxLength="300" placeholder="https://playentry.org/project/..." value=${d.link} onChange=${set('link')} /></div>
-      <div class="frow"><div class="lbl"><span>작품의 목적<em>왜 이 작품을 만들었나요?</em></span><span class="c">${d.purpose.length}/300</span></div><textarea class="light-in" maxLength="300" rows="3" placeholder="어떤 문제를 해결하거나 무엇을 표현하고 싶었는지 적어 주세요." value=${d.purpose} onChange=${set('purpose')}></textarea></div>
+      <div class="frow"><div class="lbl"><span>작품 소개<em>어떤 작품인가요?</em></span><span class="c">${d.purpose.length}/300</span></div><textarea class="light-in" maxLength="300" rows="3" placeholder="작품의 내용과 만든 이유를 소개해 주세요." value=${d.purpose} onChange=${set('purpose')}></textarea></div>
       <div class="frow"><div class="lbl"><span>사용법<em>어떻게 실행하고 조작하나요?</em></span><span class="c">${d.usage.length}/500</span></div><textarea class="light-in" maxLength="500" rows="4" placeholder="예) 시작 버튼을 누르고, 방향키로 캐릭터를 움직여요." value=${d.usage} onChange=${set('usage')}></textarea></div>
       <button class="neon" type="submit" style=${{ width: '100%' }} disabled=${busy}>${busy ? '제출하는 중…' : (status && status.myWork ? '작품 다시 제출하기' : '작품 제출하기')} ${!busy && html`<span class="arr">→</span>`}</button>
     </form>
@@ -508,32 +612,6 @@ function Vote({ data, student, status, loadStatus, refresh, toast, onOpen, go })
   </div>`;
 }
 
-/* ================= ABOUT ================= */
-function About({ go }) {
-  return html`<div>
-    <${PageHead} tag="About the exhibition" title="ABOUT" desc="SW:FAIR는 신월중학교 학생들의 소프트웨어 작품 전시회입니다." />
-    <section class="section" style=${{ paddingTop: 36 }}>
-      <div class="wrap about-grid">
-        <div class="panel">
-          <h3>WHAT IS SW:FAIR?</h3>
-          <div class="eq"><span><b>S</b>in<b>W</b>ol</span><i>+</i><span><b>S</b>oft<b>W</b>are</span><i>=</i><span style=${{ background: 'var(--navy)', color: '#fff', borderColor: 'var(--navy)' }}>SW:FAIR</span></div>
-          <p style=${{ marginTop: 18 }}>SW:FAIR는 신월(Sinwol)의 SW와 소프트웨어(Software)의 SW를 결합한 이름이에요.</p>
-          <p>학생들은 한 달 동안 정보 수업에서 엔트리로 아이디어를 기획하고, 직접 코딩하고, 테스트하며 작품을 완성했어요. 이곳에서 친구들의 작품을 플레이하고 생각을 나눠 보세요.</p>
-          <div class="cta" style=${{ marginTop: 22 }}><button class="neon" onClick=${() => go('explore')}>작품 둘러보기 <span class="arr">→</span></button></div>
-        </div>
-        <div class="panel">
-          <h3>HOW TO JOIN</h3>
-          <ul class="steps">
-            <li><span class="n">1</span><div><b>EXPLORE · 둘러보기</b><span>카드에 마우스를 올려 ‘작품 실행하기’를 누르면 엔트리에서 작품이 열려요. 카드를 누르면 목적과 사용법을 볼 수 있어요.</span></div></li>
-            <li><span class="n">2</span><div><b>UPLOAD · 작품 올리기</b><span>대표 이미지, 엔트리 링크, 제목·목적·사용법을 적어 제출해요.</span></div></li>
-            <li><span class="n">3</span><div><b>VOTE · 투표하기</b><span>최고의 작품 2개를 골라 투표해요. 한 사람당 한 번만 투표할 수 있어요.</span></div></li>
-          </ul>
-        </div>
-      </div>
-    </section>
-  </div>`;
-}
-
 /* ================= APP ================= */
 /* ================= ADMIN (선생님 관리) ================= */
 function Admin({ toast }) {
@@ -594,7 +672,7 @@ function Admin({ toast }) {
         <div class="adm-st">${w.approved ? html`<span class="ok">● 전시 중</span>` : html`<span class="wait">● 승인 대기</span>`} <span class="mono">${w.category}</span></div>
         <b>${w.title}</b>
         <div class="meta"><span class="who">${w.name}</span><span class="sep"></span><span class="gc">${w.grade}학년 ${w.ban}반 ${w.num}번</span>${safeLink(w.link) && html`<span class="sep"></span><a href=${safeLink(w.link)} target="_blank" rel="noopener" class="adm-link">엔트리에서 열기 ↗</a>`}</div>
-        <p><b>목적</b> ${w.purpose}</p><p><b>사용법</b> ${w.usage}</p>
+        <p><b>소개</b> ${w.purpose}</p><p><b>사용법</b> ${w.usage}</p>
       </div>
       <div class="adm-acts">
         ${w.approved
@@ -641,11 +719,14 @@ function Admin({ toast }) {
   return wrapIt(html`<div>${tabs}${body}</div>`);
 }
 
-const NAV = [['home', 'HOME', '홈'], ['explore', 'EXPLORE', '작품 둘러보기'], ['category', 'CATEGORY', '카테고리'], ['upload', 'UPLOAD', '작품 올리기'], ['vote', 'VOTE', '투표하기'], ['about', 'ABOUT', '전시 소개']];
+const NAV = [['home', 'HOME', '홈'], ['explore', 'EXPLORE', '작품 둘러보기'], ['category', 'CATEGORY', '카테고리'], ['upload', 'UPLOAD', '작품 올리기'], ['vote', 'VOTE', '투표하기']];
+const STUDENT_ONLY = ['upload', 'vote'];   // 교직원 메뉴에서는 숨김
 
 function App() {
   const [data, setData] = useState({ config: DEFAULT_CONFIG, works: [], voteCount: 0, loaded: false });
-  const [student, setStudent] = useState(() => { try { return JSON.parse(sessionStorage.getItem('swfair_student_v2') || 'null'); } catch (e) { return null; } });
+  const [user, setUser] = useState(() => { try { return JSON.parse(sessionStorage.getItem(USER_KEY) || 'null'); } catch (e) { return null; } });
+  const student = user && user.role === 'student' ? user : null;
+  const isStaff = !!(user && user.role === 'staff');
   const [status, setStatus] = useState(null);
   const [view, setView] = useState({ name: 'home', arg: null, n: 0 });
   const [open, setOpen] = useState(null);
@@ -660,7 +741,7 @@ function App() {
   const refresh = useCallback(async (withStatus) => {
     try {
       const d = await call('getInit');
-      setData({ config: Object.assign({}, DEFAULT_CONFIG, d.config), works: d.works || [], voteCount: d.voteCount || 0, loaded: true });
+      setData({ config: Object.assign({}, DEFAULT_CONFIG, d.config), works: (d.works || []).map(normCat), voteCount: d.voteCount || 0, loaded: true });
     } catch (e) { toast('데이터를 불러오지 못했어요: ' + e.message, true); }
     if (withStatus && student) { try { setStatus(await call('getMyStatus', student)); } catch (e) {} }
   }, [student, toast]);
@@ -671,16 +752,17 @@ function App() {
 
   useEffect(() => { if (!isAdmin) refresh(true); }, [isAdmin]);  // 처음 열 때와 관리자 화면에서 돌아올 때 새로 불러오기
 
-  const enter = st => {
-    setStudent(st); setStatus(null);
-    try { sessionStorage.setItem('swfair_student_v2', JSON.stringify(st)); } catch (e) {}
+  const enter = u => {
+    setUser(u); setStatus(null);
+    try { sessionStorage.setItem(USER_KEY, JSON.stringify(u)); } catch (e) {}
     setView({ name: 'home', arg: null, n: Date.now() });
     window.scrollTo(0, 0);
-    toast(`${st.name}님, SW:FAIR에 오신 것을 환영해요!`);
+    toast(u.role === 'staff' ? '교직원으로 입장했어요. 환영합니다!' : `${u.name}님, SW:FAIR에 오신 것을 환영해요!`);
+    if (u.role === 'student') { call('getMyStatus', u).then(setStatus).catch(() => {}); }
   };
   const exit = () => {
-    setStudent(null); setStatus(null);
-    try { sessionStorage.removeItem('swfair_student_v2'); } catch (e) {}
+    setUser(null); setStatus(null);
+    try { sessionStorage.removeItem(USER_KEY); } catch (e) {}
     window.scrollTo(0, 0);
   };
   const go = (name, arg) => { setView({ name, arg: arg || null, n: Date.now() }); window.scrollTo({ top: 0 }); };
@@ -696,16 +778,17 @@ function App() {
     </div></header>
     <main><${Admin} toast=${toast} /></main>${toastEl}</div>`;
 
-  if (!student) return html`<div>${demoBar}<${Gate} config=${data.config} onEnter=${enter} toast=${toast} />${toastEl}</div>`;
+  if (!user) return html`<div>${demoBar}<${Gate} config=${data.config} onEnter=${enter} toast=${toast} />${toastEl}</div>`;
 
-  const props = { data, student, status, loadStatus, refresh, toast, go, onOpen: setOpen };
+  const nav = isStaff ? NAV.filter(n => !STUDENT_ONLY.includes(n[0])) : NAV;
+  const viewName = isStaff && STUDENT_ONLY.includes(view.name) ? 'home' : view.name;
+  const props = { data, user, student, status, loadStatus, refresh, toast, go, onOpen: setOpen };
   let page;
-  switch (view.name) {
+  switch (viewName) {
     case 'explore': page = html`<${Explore} key=${view.n} ...${props} initialCat=${view.arg} />`; break;
     case 'category': page = html`<${Category} key=${view.n} ...${props} initialCat=${view.arg} />`; break;
     case 'upload': page = html`<${Upload} key=${view.n} ...${props} />`; break;
     case 'vote': page = html`<${Vote} key=${view.n} ...${props} />`; break;
-    case 'about': page = html`<${About} key=${view.n} ...${props} />`; break;
     default: page = html`<${Home} key=${view.n} ...${props} />`;
   }
 
@@ -714,16 +797,19 @@ function App() {
     <header class="top">
       <div class="wrap bar">
         <button class="logo" type="button" onClick=${() => go('home')} aria-label="SW:FAIR 홈"><b>SW<i>:</i>FAIR</b><small>SINWOL × SOFTWARE</small></button>
-        <nav class="menu">${NAV.map(([k, en, ko]) => html`<button key=${k} type="button" title=${ko} class=${view.name === k ? 'on' : ''} onClick=${() => go(k)}>${en}</button>`)}</nav>
-        <div class="player">
-          <span class="ava">${student.name.slice(0, 1)}</span>
-          <span class="pn">${student.name}<small>${student.grade}-${student.ban} · NO.${student.num}</small></span>
+        <nav class="menu">
+          ${nav.map(([k, en, ko]) => html`<button key=${k} type="button" title=${ko} class=${viewName === k ? 'on' : ''} onClick=${() => go(k)}>${en}</button>`)}
+          ${isStaff && html`<a href="#admin" title="관리자 페이지 (구글 로그인 필요)">ADMIN</a>`}
+        </nav>
+        <div class=${'player' + (isStaff ? ' staff' : '')}>
+          <span class="ava">${isStaff ? '★' : user.name.slice(0, 1)}</span>
+          <span class="pn">${user.name}<small>${isStaff ? 'TEACHER' : `${user.grade}-${user.ban} · NO.${user.num}`}</small></span>
           <button type="button" onClick=${exit} title="다른 사람으로 입장">EXIT</button>
         </div>
       </div>
     </header>
     <main>${page}</main>
-    <footer class="foot">SW:FAIR · SINWOL × SOFTWARE · 신월중학교 정보 수업 2026<br/><a href="#admin" class="foot-admin">TEACHER ADMIN</a></footer>
+    <footer class="foot">SW:FAIR · SINWOL × SOFTWARE · 신월중학교 정보 수업 2026${isStaff && html`<br/><a href="#admin" class="foot-admin">TEACHER ADMIN</a>`}</footer>
     <${WorkModal} w=${open} onClose=${() => setOpen(null)} />
     ${toastEl}
   </div>`;

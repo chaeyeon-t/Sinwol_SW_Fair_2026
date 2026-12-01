@@ -20,7 +20,11 @@ export const ADMIN_EMAILS = [
   "parkcy0815@gmail.com",
 ];
 
-// 3) 입장 화면 선택지
+// 3) 교직원 입장 비밀번호 (입장 화면에서 '교직원'을 고르면 입력)
+//    ※ 화면 입장용일 뿐이에요. 작품 승인·투표 결과 같은 관리자 기능은 위 구글 계정으로만 쓸 수 있어요.
+export const STAFF_PASSWORD = "1qa2ws3ed$";
+
+// 4) 입장 화면 선택지
 export const SITE = {
   grades: [1, 2, 3],   // 학년 목록 (firestore.rules는 1~3학년만 허용)
   classCount: 7,      // 반 개수 (rules는 최대 20반까지 허용)
