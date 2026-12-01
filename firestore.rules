@@ -29,25 +29,24 @@ service cloud.firestore {
 
     function validWork(d, key) {
       return validStudent(d, key)
-        && d.keys().hasOnly(['grade', 'ban', 'num', 'name', 'category', 'title', 'purpose', 'usage', 'link', 'thumb', 'approved', 'createdAt', 'updatedAt'])
+        && d.keys().hasOnly(['grade', 'ban', 'num', 'name', 'category', 'title', 'purpose', 'usage', 'link', 'thumb', 'createdAt', 'updatedAt'])
         && d.category in ['GAME', 'ANIMATION', 'ETC']
         && d.title is string && d.title.size() >= 1 && d.title.size() <= 40
         && d.purpose is string && d.purpose.size() >= 1 && d.purpose.size() <= 300
         && d.usage is string && d.usage.size() >= 1 && d.usage.size() <= 500
         && d.link is string && d.link.size() <= 300 && d.link.matches('https://(www[.])?playentry[.]org/.+')
         && d.thumb is string && d.thumb.size() <= 60000 && d.thumb.matches('data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+')
-        && d.approved == false
         && d.updatedAt == request.time;
     }
 
     // ---------- 작품 ----------
     match /works/{key} {
       allow get: if true;
-      // 전시 승인된 작품만 목록으로 조회 가능 (관리자는 전체)
-      allow list: if resource.data.approved == true || isTeacher();
+      // 올린 작품은 승인 없이 바로 전시 (누구나 목록 조회 가능)
+      allow list: if true;
       allow create: if isTeacher()
         || (uploadOpen() && validWork(request.resource.data, key) && request.resource.data.createdAt == request.time);
-      // 학생이 다시 제출하면 승인이 꺼짐. 승인/숨김은 관리자만.
+      // 학생은 올리기가 열려 있을 때만 다시 제출(덮어쓰기) 가능. 삭제는 관리자만.
       allow update: if isTeacher()
         || (uploadOpen() && validWork(request.resource.data, key) && request.resource.data.createdAt == resource.data.createdAt);
       allow delete: if isTeacher();
@@ -66,8 +65,8 @@ service cloud.firestore {
         && request.resource.data.picks[0] is string
         && request.resource.data.picks[1] is string
         && request.resource.data.picks[0] != request.resource.data.picks[1]
-        && get(/databases/$(database)/documents/works/$(request.resource.data.picks[0])).data.approved == true
-        && get(/databases/$(database)/documents/works/$(request.resource.data.picks[1])).data.approved == true
+        && exists(/databases/$(database)/documents/works/$(request.resource.data.picks[0]))
+        && exists(/databases/$(database)/documents/works/$(request.resource.data.picks[1]))
         && getAfter(/databases/$(database)/documents/stats/public).data.lastVote == key;
       allow update: if false;
       allow delete: if isTeacher();

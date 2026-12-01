@@ -1,13 +1,13 @@
 // SW:FAIR — Firebase(Firestore) 백엔드
 // 데이터 구조
-//   works/{학년-반-번호}   학생 1명당 작품 1개. approved가 true인 작품만 전시됩니다.
+//   works/{학년-반-번호}   학생 1명당 작품 1개. 올리면 바로 전시됩니다.
 //   votes/{학년-반-번호}   학생 1명당 투표 1회 (picks: 작품 ID 2개)
 //   stats/public          { votes: 전체 투표 수, lastVote: 마지막 투표 키 }
 //   settings/site         { uploadOpen, votingOpen } — 관리자 페이지에서 변경
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
-  getFirestore, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc,
-  collection, query, where, runTransaction, serverTimestamp,
+  getFirestore, doc, getDoc, getDocs, setDoc, deleteDoc,
+  collection, runTransaction, serverTimestamp,
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import {
   getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged,
@@ -25,7 +25,6 @@ export function createBackend(firebaseConfig, SITE, ADMIN_EMAILS) {
     return {
       id: snap.id, time: toMs(d.updatedAt || d.createdAt), grade: d.grade, ban: d.ban, num: d.num, name: d.name,
       category: d.category, title: d.title, purpose: d.purpose, usage: d.usage, link: d.link, thumb: d.thumb,
-      approved: d.approved === true,
     };
   };
   const friendly = e => {
@@ -45,11 +44,11 @@ export function createBackend(firebaseConfig, SITE, ADMIN_EMAILS) {
     getInit: wrap(async () => {
       const [settings, worksSnap, stats] = await Promise.all([
         readSettings(),
-        getDocs(query(collection(db, 'works'), where('approved', '==', true))),
+        getDocs(collection(db, 'works')),
         getDoc(doc(db, 'stats', 'public')),
       ]);
       return {
-        config: Object.assign({}, SITE, settings, { autoApprove: false }),
+        config: Object.assign({}, SITE, settings),
         works: worksSnap.docs.map(workOut),
         voteCount: stats.exists() ? (stats.data().votes || 0) : 0,
       };
@@ -65,7 +64,7 @@ export function createBackend(firebaseConfig, SITE, ADMIN_EMAILS) {
         votedTitles = snaps.map(s => s.exists() ? s.data().title : '(삭제된 작품)');
       }
       return {
-        myWork: w.exists() ? { title: w.data().title, approved: w.data().approved === true } : null,
+        myWork: w.exists() ? { title: w.data().title } : null,
         voted: v.exists(),
         votedTitles,
       };
@@ -78,11 +77,10 @@ export function createBackend(firebaseConfig, SITE, ADMIN_EMAILS) {
       await setDoc(ref, {
         grade: st.grade, ban: st.ban, num: st.num, name: st.name,
         category: w.category, title: w.title, purpose: w.purpose, usage: w.usage, link: w.link, thumb: w.thumb,
-        approved: false,
         createdAt: old.exists() ? old.data().createdAt : serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
-      return { ok: true, replaced: old.exists(), approved: false };
+      return { ok: true, replaced: old.exists() };
     }),
 
     submitVote: async (st, ids) => {
@@ -118,7 +116,6 @@ export function createBackend(firebaseConfig, SITE, ADMIN_EMAILS) {
           settings,
         };
       }),
-      setApproved: wrap((id, approved) => updateDoc(doc(db, 'works', id), { approved })),
       deleteWork: wrap(id => deleteDoc(doc(db, 'works', id))),
       deleteVote: wrap(async (id, remaining) => {
         await deleteDoc(doc(db, 'votes', id));

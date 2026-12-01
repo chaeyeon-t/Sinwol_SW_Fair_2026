@@ -26,7 +26,7 @@ const USE_FIREBASE = !!(firebaseConfig && firebaseConfig.projectId);
 let Backend = null;
 if (USE_FIREBASE) {
   try {
-    const mod = await import('./backend.js?v=4');
+    const mod = await import('./backend.js?v=5');
     Backend = mod.createBackend(firebaseConfig, SITE, ADMIN_EMAILS);
   } catch (e) {
     console.error(e);
@@ -80,7 +80,7 @@ const Mock = (() => {
   let st = null;
   try { st = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
   if (!st) st = {
-    works: seed.map((s, i) => ({ id: 'D' + i, time: 1700000000000 + i * 1000, title: s[0], category: s[1], thumb: thumb(s[2], s[3], s[4], s[5], s[6]), grade: s[7], ban: s[8], num: i + 1, name: s[9], purpose: s[10], usage: s[11], link: 'https://playentry.org/', approved: true, demo: true })),
+    works: seed.map((s, i) => ({ id: 'D' + i, time: 1700000000000 + i * 1000, title: s[0], category: s[1], thumb: thumb(s[2], s[3], s[4], s[5], s[6]), grade: s[7], ban: s[8], num: i + 1, name: s[9], purpose: s[10], usage: s[11], link: 'https://playentry.org/', demo: true })),
     votes: [],
   };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
@@ -88,20 +88,20 @@ const Mock = (() => {
   const mineOf = s => st.works.find(w => !w.demo && w.grade == s.grade && w.ban == s.ban && w.num == s.num);
   return {
     getInit() {
-      return { config: Object.assign({ categories: CAT_KEYS, uploadOpen: true, votingOpen: true, autoApprove: true, demo: true }, SITE),
-        works: st.works.filter(w => w.approved), voteCount: st.votes.length };
+      return { config: Object.assign({ categories: CAT_KEYS, uploadOpen: true, votingOpen: true, demo: true }, SITE),
+        works: st.works, voteCount: st.votes.length };
     },
     getMyStatus(s) {
       const mine = mineOf(s), v = st.votes.find(v => v.key === key(s));
-      return { myWork: mine ? { title: mine.title, approved: true } : null, voted: !!v,
+      return { myWork: mine ? { title: mine.title } : null, voted: !!v,
         votedTitles: v ? v.picks.map(id => (st.works.find(w => w.id === id) || {}).title || '(삭제된 작품)') : [] };
     },
     submitWork(s, w) {
       if (!/^https:\/\/(www\.)?playentry\.org\/\S+$/.test(w.link)) throw new Error('엔트리 작품 링크(https://playentry.org/...)를 넣어 주세요.');
       const ex = mineOf(s);
-      const row = Object.assign({ id: ex ? ex.id : 'U' + Date.now(), time: Date.now(), grade: +s.grade, ban: +s.ban, num: +s.num, name: s.name, approved: true }, w);
+      const row = Object.assign({ id: ex ? ex.id : 'U' + Date.now(), time: Date.now(), grade: +s.grade, ban: +s.ban, num: +s.num, name: s.name }, w);
       if (ex) Object.assign(ex, row); else st.works.push(row);
-      save(); return { ok: true, replaced: !!ex, approved: true };
+      save(); return { ok: true, replaced: !!ex };
     },
     submitVote(s, ids) {
       if (st.votes.some(v => v.key === key(s))) throw new Error(`${s.grade}학년 ${s.ban}반 ${s.num}번은 이미 투표했어요. 투표는 한 번만 할 수 있어요.`);
@@ -115,7 +115,7 @@ const safeLink = u => /^https:\/\/(www\.)?playentry\.org\//.test(String(u || '')
 const safeImg = u => /^data:image\//.test(String(u || '')) ? u : null;
 const TICK = 'SW:FAIR ✦ SINWOL × SOFTWARE ✦ 2026 ENTRY PROJECT EXHIBITION ✦ 신월중학교 SW 작품 전시회 ✦ PLAY · VOTE · SHARE ✦ ';
 const USER_KEY = 'swfair_user_v3';
-const DEFAULT_CONFIG = Object.assign({ categories: CAT_KEYS, uploadOpen: true, votingOpen: true, autoApprove: false }, SITE);
+const DEFAULT_CONFIG = Object.assign({ categories: CAT_KEYS, uploadOpen: true, votingOpen: true }, SITE);
 
 // 대표 이미지는 16:9 (엔트리 실행 화면 비율)
 const RATIO = 16 / 9;
@@ -440,7 +440,7 @@ function Explore({ data, onOpen, initialCat }) {
           <select class="light-in" value=${sort} onChange=${e => setSort(e.target.value)} aria-label="정렬"><option value="new">최신순</option><option value="title">제목순</option></select>
           <input class="light-in search" type="search" placeholder="제목 검색" value=${q} onChange=${e => setQ(e.target.value)} />
         </div>
-        <${Grid} list=${list} onOpen=${onOpen} empty=${q || cat !== 'ALL' ? ['조건에 맞는 작품이 없어요', '다른 카테고리나 검색어를 시도해 보세요.'] : ['아직 전시된 작품이 없어요', '선생님이 작품을 선정하면 이곳에 전시됩니다.']} />
+        <${Grid} list=${list} onOpen=${onOpen} empty=${q || cat !== 'ALL' ? ['조건에 맞는 작품이 없어요', '다른 카테고리나 검색어를 시도해 보세요.'] : ['아직 전시된 작품이 없어요', '학생들이 작품을 올리면 이곳에 바로 전시됩니다.']} />
       </div>
     </section>
   </div>`;
@@ -498,8 +498,8 @@ function Upload({ data, student, status, loadStatus, refresh, toast, go }) {
     if (!d.purpose.trim() || !d.usage.trim()) return toast('작품 소개와 사용법을 모두 적어 주세요.', true);
     setBusy(true);
     try {
-      const r = await call('submitWork', student, { thumb: d.thumb, category: d.category, title: d.title.trim(), link: d.link.trim(), purpose: d.purpose.trim(), usage: d.usage.trim() });
-      setDone({ title: d.title.trim(), approved: r.approved });
+      await call('submitWork', student, { thumb: d.thumb, category: d.category, title: d.title.trim(), link: d.link.trim(), purpose: d.purpose.trim(), usage: d.usage.trim() });
+      setDone({ title: d.title.trim() });
       await refresh(true);
     } catch (err) { toast(err.message, true); }
     setBusy(false);
@@ -509,7 +509,7 @@ function Upload({ data, student, status, loadStatus, refresh, toast, go }) {
 
   let body;
   if (!cfg.uploadOpen) body = html`<div class="panel done"><div class="big">UPLOAD CLOSED</div><p>작품 올리기가 마감되었어요. 전시된 작품을 둘러보고 투표에 참여해 주세요!</p><br/><button class="neon" onClick=${() => go('explore')}>작품 둘러보기 →</button></div>`;
-  else if (done) body = html`<div class="panel done"><div class="big">UPLOAD COMPLETE!</div><p><b>「${done.title}」</b> 제출 완료!</p><p>${done.approved ? '지금 바로 갤러리에서 볼 수 있어요.' : '선생님이 확인하면 갤러리에 전시돼요.'}</p><br/><button class="neon" onClick=${() => go('explore')}>작품 둘러보기 <span class="arr">→</span></button></div>`;
+  else if (done) body = html`<div class="panel done"><div class="big">UPLOAD COMPLETE!</div><p><b>「${done.title}」</b> 제출 완료!</p><p>지금 바로 갤러리에서 볼 수 있어요.</p><br/><button class="neon" onClick=${() => go('explore')}>작품 둘러보기 <span class="arr">→</span></button></div>`;
   else body = html`<div class="up">
     <div>
       <div class="panel" style=${{ padding: 20 }}>
@@ -528,8 +528,7 @@ function Upload({ data, student, status, loadStatus, refresh, toast, go }) {
       </div>
     </div>
     <form class="panel" onSubmit=${submit} autoComplete="off">
-      ${status && status.myWork && html`<div class="notice warn">이미 <b>「${status.myWork.title}」</b>을(를) 올렸어요${status.myWork.approved ? ' (전시 중)' : ' (선생님 확인 대기 중)'}. 다시 제출하면 새 내용으로 바뀌어요.</div>`}
-      ${!cfg.autoApprove && !cfg.demo && html`<div class="notice">제출한 작품은 선생님이 확인한 뒤 갤러리에 전시돼요.</div>`}
+      ${status && status.myWork && html`<div class="notice warn">이미 <b>「${status.myWork.title}」</b>을(를) 올려서 전시 중이에요. 다시 제출하면 새 내용으로 바뀌어요.</div>`}
       <div class="frow"><div class="lbl">카테고리</div>
         <div class="catpick">${CAT_KEYS.map(k => html`<button key=${k} type="button" class=${'cp' + (d.category === k ? ' on' : '')} style=${{ '--c': CATS[k].c }} onClick=${() => setD(Object.assign({}, d, { category: k }))}>${CATS[k].icon}${catName(k)}</button>`)}</div>
       </div>
@@ -636,7 +635,7 @@ function Admin({ toast }) {
     setBusy(''); setConfirmDel(null);
   };
 
-  const head = html`<${PageHead} tag="Admin · Teacher only" title="ADMIN" desc="작품 전시 승인, 투표 결과 확인, 올리기·투표 마감을 관리합니다." />`;
+  const head = html`<${PageHead} tag="Admin · Teacher only" title="ADMIN" desc="작품 삭제, 투표 결과 확인, 작품 올리기·투표 열기/마감을 관리합니다." />`;
   const wrapIt = body => html`<div>${head}<section class="section" style=${{ paddingTop: 36 }}><div class="wrap">${body}</div></section></div>`;
 
   if (!A) return wrapIt(html`<div class="panel done"><div class="big">PREVIEW MODE</div><p>관리자 기능은 firebase-config.js에 Firebase 정보를 입력한 뒤 사용할 수 있어요.</p></div>`);
@@ -647,8 +646,7 @@ function Admin({ toast }) {
     <button class="ghost light" type="button" onClick=${() => A.signOut()}>로그아웃</button></div>`);
   if (!d) return wrapIt(html`<div class="panel done"><p>데이터를 불러오는 중…</p></div>`);
 
-  const works = d.works.slice().sort((a, b) => (a.approved - b.approved) || (b.time - a.time));
-  const pending = works.filter(w => !w.approved).length;
+  const works = d.works.slice().sort((a, b) => b.time - a.time);
   const counts = {};
   d.votes.forEach(v => (v.picks || []).forEach(id => { counts[id] = (counts[id] || 0) + 1; }));
   const ranking = d.works.map(w => Object.assign({}, w, { votes: counts[w.id] || 0 })).sort((a, b) => b.votes - a.votes);
@@ -657,7 +655,7 @@ function Admin({ toast }) {
 
   const tabs = html`<div class="toolbar">
     <div class="tabs">
-      ${[['works', `작품 관리`, works.length], ['results', '투표 결과', d.votes.length], ['settings', '마감 설정', null]].map(([k, l, n]) => html`<button key=${k} type="button" class=${'tab' + (tab === k ? ' on' : '')} style=${{ '--c': '#8055FF' }} onClick=${() => setTab(k)}>${l}${n != null && html`<span class="n">${n}</span>`}</button>`)}
+      ${[['works', `작품 관리`, works.length], ['results', '투표 결과', d.votes.length], ['settings', '올리기·투표 설정', null]].map(([k, l, n]) => html`<button key=${k} type="button" class=${'tab' + (tab === k ? ' on' : '')} style=${{ '--c': '#8055FF' }} onClick=${() => setTab(k)}>${l}${n != null && html`<span class="n">${n}</span>`}</button>`)}
     </div>
     <span class="adm-user">${user.email}</span>
     <button class="ghost light" type="button" onClick=${load}>새로고침</button>
@@ -666,20 +664,17 @@ function Admin({ toast }) {
 
   let body;
   if (tab === 'works') body = html`<div>
-    <p class="adm-note">승인 대기 <b>${pending}</b>개 · 전시 중 <b>${works.length - pending}</b>개 — ‘전시하기’를 누른 작품만 갤러리와 투표 화면에 나타나요.</p>
+    <p class="adm-note">전시 중 <b>${works.length}</b>개 — 학생이 올린 작품은 바로 갤러리와 투표 화면에 나타나요. 부적절한 작품은 삭제해 주세요.</p>
     ${!works.length && html`<div class="empty"><b>아직 제출된 작품이 없어요</b>학생들이 작품을 올리면 이곳에 표시됩니다.</div>`}
-    <div class="adm-list">${works.map(w => html`<div key=${w.id} class=${'adm-row' + (w.approved ? ' on' : '')}>
+    <div class="adm-list">${works.map(w => html`<div key=${w.id} class="adm-row on">
       <div class="adm-th">${safeImg(w.thumb) ? html`<img src=${safeImg(w.thumb)} alt="" />` : html`<div class="ph" style=${{ width: '100%', height: '100%' }}>NO IMAGE</div>`}</div>
       <div class="adm-info">
-        <div class="adm-st">${w.approved ? html`<span class="ok">● 전시 중</span>` : html`<span class="wait">● 승인 대기</span>`} <span class="mono">${w.category}</span></div>
+        <div class="adm-st"><span class="ok">● 전시 중</span> <span class="mono">${w.category}</span></div>
         <b>${w.title}</b>
         <div class="meta"><span class="who">${w.name}</span><span class="sep"></span><span class="gc">${w.grade}학년 ${w.ban}반 ${w.num}번</span>${safeLink(w.link) && html`<span class="sep"></span><a href=${safeLink(w.link)} target="_blank" rel="noopener" class="adm-link">엔트리에서 열기 ↗</a>`}</div>
         <p><b>소개</b> ${w.purpose}</p><p><b>사용법</b> ${w.usage}</p>
       </div>
       <div class="adm-acts">
-        ${w.approved
-          ? html`<button class="ghost light" type="button" disabled=${!!busy} onClick=${() => act(w.id, () => A.setApproved(w.id, false), '전시를 중지했어요.')}>전시 중지</button>`
-          : html`<button class="neon" type="button" disabled=${!!busy} onClick=${() => act(w.id, () => A.setApproved(w.id, true), '전시를 시작했어요.')}>전시하기</button>`}
         ${confirmDel === w.id
           ? html`<button class="ghost light danger" type="button" disabled=${!!busy} onClick=${() => act(w.id, () => A.deleteWork(w.id), '작품을 삭제했어요.')}>정말 삭제</button>`
           : html`<button class="ghost light" type="button" onClick=${() => setConfirmDel(w.id)}>삭제</button>`}
