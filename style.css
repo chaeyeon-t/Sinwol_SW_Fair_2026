@@ -288,6 +288,20 @@ textarea.light-in{height:auto;min-height:100px;padding:12px 14px;line-height:1.6
 .sheet .tx{margin:0;white-space:pre-wrap;line-height:1.7;color:#3D3966}
 .sheet .acts{display:flex;gap:10px;margin-top:26px;flex-wrap:wrap}
 .sheet .acts>*{flex:1}
+/* 작품 자세히 보기: 썸네일 옆에 소개·사용법 */
+.sheet.work-sheet{width:min(1060px,100%);display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+.work-sheet .ws-main{display:flex;flex-direction:column;min-width:0}
+.work-sheet .ws-main .sb{flex:1;display:flex;flex-direction:column;padding:20px 24px 22px}
+.work-sheet .acts{margin-top:auto;padding-top:18px}
+.work-sheet .ws-info{position:relative;min-height:240px;background:#F7F5FF;border-left:1px solid #ECE8FB}
+.work-sheet .ws-scroll{position:absolute;inset:0;overflow:auto;padding:24px 26px 26px}
+.work-sheet .ws-scroll h4:first-child{margin-top:0}
+.work-sheet .tx{font-size:15.5px}
+@media (max-width:760px){
+  .sheet.work-sheet{display:block}
+  .work-sheet .ws-info{min-height:0;border-left:0;border-top:1px solid #ECE8FB}
+  .work-sheet .ws-scroll{position:static;overflow:visible}
+}
 .toast{position:fixed;left:50%;top:86px;z-index:90;transform:translateX(-50%);background:var(--navy);color:#fff;padding:13px 20px;border-radius:14px;font-weight:700;font-size:14.5px;box-shadow:0 14px 40px rgba(0,0,0,.35),0 0 0 1px rgba(128,85,255,.5);animation:pop .25s;max-width:calc(100% - 30px);text-align:center}
 .toast.err{background:#B0186F;box-shadow:0 14px 40px rgba(0,0,0,.35),0 0 0 1px var(--pink)}
 .demo{background:#000;color:#CFC7FF;font-size:12.5px;text-align:center;padding:7px 12px;font-family:var(--mono)}

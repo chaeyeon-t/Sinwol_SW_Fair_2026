@@ -113,7 +113,6 @@ const Mock = (() => {
 /* ================= helpers ================= */
 const safeLink = u => /^https:\/\/(www\.)?playentry\.org\//.test(String(u || '')) ? u : null;
 const safeImg = u => /^data:image\//.test(String(u || '')) ? u : null;
-const gradeClass = w => `${w.grade}학년 ${w.ban}반`;
 const TICK = 'SW:FAIR ✦ SINWOL × SOFTWARE ✦ 2026 ENTRY PROJECT EXHIBITION ✦ 신월중학교 SW 작품 전시회 ✦ PLAY · VOTE · SHARE ✦ ';
 const USER_KEY = 'swfair_user_v3';
 const DEFAULT_CONFIG = Object.assign({ categories: CAT_KEYS, uploadOpen: true, votingOpen: true, autoApprove: false }, SITE);
@@ -254,7 +253,6 @@ function WorkCard({ w, onOpen }) {
     </div>
     <div class="card-b">
       <h3>${w.title}</h3>
-      <div class="meta"><span class="who">${w.name}</span><span class="sep"></span><span class="gc">${gradeClass(w)}</span></div>
     </div>
   </article>`;
 }
@@ -265,20 +263,24 @@ function WorkModal({ w, onClose }) {
     document.addEventListener('keydown', k); return () => document.removeEventListener('keydown', k);
   }, [onClose]);
   if (!w) return null;
-  const c = catOf(w.category), link = safeLink(w.link);
+  const link = safeLink(w.link);
+  // 왼쪽: 썸네일·제목·버튼 / 오른쪽: 작품 소개·사용법 (길면 이 칸만 스크롤)
   return html`<div class="modal" onClick=${e => { if (e.target === e.currentTarget) onClose(); }}>
-    <div class="sheet" role="dialog" aria-modal="true" aria-label=${w.title}>
-      <div class="thumb"><${Thumb} w=${w} /><${Chip} cat=${w.category} /></div>
-      <div class="sb">
-        <h3>${w.title}</h3>
-        <div class="meta"><span class="who">${w.name}</span><span class="sep"></span><span class="gc">${gradeClass(w)}</span><span class="sep"></span><span style=${{ color: c.c, fontWeight: 700 }}>${c.ko}</span></div>
-        <h4>INTRO · 작품 소개</h4><p class="tx">${w.purpose}</p>
-        <h4>HOW TO PLAY · 사용법</h4><p class="tx">${w.usage}</p>
-        <div class="acts">
-          ${link && html`<a class="neon" href=${link} target="_blank" rel="noopener">▶ 작품 실행하기</a>`}
-          <button class="ghost light" type="button" onClick=${onClose}>닫기</button>
+    <div class="sheet work-sheet" role="dialog" aria-modal="true" aria-label=${w.title}>
+      <div class="ws-main">
+        <div class="thumb"><${Thumb} w=${w} /><${Chip} cat=${w.category} /></div>
+        <div class="sb">
+          <h3>${w.title}</h3>
+          <div class="acts">
+            ${link && html`<a class="neon" href=${link} target="_blank" rel="noopener">▶ 작품 실행하기</a>`}
+            <button class="ghost light" type="button" onClick=${onClose}>닫기</button>
+          </div>
         </div>
       </div>
+      <div class="ws-info"><div class="ws-scroll">
+        <h4>INTRO · 작품 소개</h4><p class="tx">${w.purpose}</p>
+        <h4>HOW TO PLAY · 사용법</h4><p class="tx">${w.usage}</p>
+      </div></div>
     </div>
   </div>`;
 }
@@ -421,7 +423,7 @@ function Explore({ data, onOpen, initialCat }) {
   const [sort, setSort] = useState('new');
   const list = useMemo(() => {
     const s = q.trim().toLowerCase();
-    let l = data.works.filter(w => (cat === 'ALL' || w.category === cat) && (!s || (w.title + ' ' + w.name).toLowerCase().includes(s)));
+    let l = data.works.filter(w => (cat === 'ALL' || w.category === cat) && (!s || w.title.toLowerCase().includes(s)));
     l = l.slice().sort(sort === 'new' ? (a, b) => (b.time || 0) - (a.time || 0) : (a, b) => a.title.localeCompare(b.title, 'ko'));
     return l;
   }, [data.works, cat, q, sort]);
@@ -436,7 +438,7 @@ function Explore({ data, onOpen, initialCat }) {
             ${CAT_KEYS.map(k => tab(k, catName(k), CATS[k].icon, CATS[k].c, data.works.filter(w => w.category === k).length))}
           </div>
           <select class="light-in" value=${sort} onChange=${e => setSort(e.target.value)} aria-label="정렬"><option value="new">최신순</option><option value="title">제목순</option></select>
-          <input class="light-in search" type="search" placeholder="제목·이름 검색" value=${q} onChange=${e => setQ(e.target.value)} />
+          <input class="light-in search" type="search" placeholder="제목 검색" value=${q} onChange=${e => setQ(e.target.value)} />
         </div>
         <${Grid} list=${list} onOpen=${onOpen} empty=${q || cat !== 'ALL' ? ['조건에 맞는 작품이 없어요', '다른 카테고리나 검색어를 시도해 보세요.'] : ['아직 전시된 작품이 없어요', '선생님이 작품을 선정하면 이곳에 전시됩니다.']} />
       </div>
@@ -522,7 +524,7 @@ function Upload({ data, student, status, loadStatus, refresh, toast, go }) {
       <div class="pv-label">GALLERY PREVIEW · 갤러리에서 이렇게 보여요</div>
       <div class="card preview" style=${{ '--c': catOf(preview.category).c }}>
         <div class="thumb">${d.thumb ? html`<img src=${d.thumb} alt="" />` : html`<div class="ph" style=${{ width: '100%', height: '100%' }}>YOUR THUMBNAIL</div>`}${d.category && html`<${Chip} cat=${d.category} />`}</div>
-        <div class="card-b"><h3>${preview.title}</h3><div class="meta"><span class="who">${student.name}</span><span class="sep"></span><span class="gc">${gradeClass(student)}</span></div></div>
+        <div class="card-b"><h3>${preview.title}</h3></div>
       </div>
     </div>
     <form class="panel" onSubmit=${submit} autoComplete="off">
@@ -585,7 +587,7 @@ function Vote({ data, student, status, loadStatus, refresh, toast, onOpen, go })
         return html`<article key=${w.id} class=${cls} style=${{ '--c': c.c }} tabIndex="0" role="button" aria-pressed=${i >= 0}
             onClick=${() => toggle(w.id)} onKeyDown=${e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); toggle(w.id); } }}>
           <div class="thumb"><${Thumb} w=${w} /><${Chip} cat=${w.category} /><span class="vbadge">${i >= 0 ? i + 1 : ''}</span></div>
-          <div class="card-b"><h3>${w.title}</h3><div class="meta"><span class="who">${w.name}</span><span class="sep"></span><span class="gc">${gradeClass(w)}</span></div></div>
+          <div class="card-b"><h3>${w.title}</h3></div>
           <button class="info" type="button" onClick=${e => { e.stopPropagation(); onOpen(w); }}>자세히</button>
         </article>`;
       })}
